@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Try the model — RoughEdge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html">RoughEdge</a>
+      <nav class="nav-links">
+        <a href="index.html">Research</a>
+        <a class="active" href="try.html">Try the model</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" style="border:0; padding-top:48px">
+      <div class="kicker">Interactive tester</div>
+      <h1>Apply the controller to a price history.</h1>
+      <p class="lede">Pick a ticker from the cached universe, or upload a CSV with columns date and close. The closed-form controller runs in the browser. The neural residual runs with ONNX Runtime when the model file is present.</p>
+    </section>
+    <section style="padding-top:12px">
+      <div class="controls">
+        <div class="suggest">
+          <input id="ticker-search" placeholder="Search ticker" autocomplete="off" />
+          <div id="suggest-list" class="suggest-list" hidden></div>
+        </div>
+        <input id="start-date" type="date" />
+        <input id="end-date" type="date" />
+        <label>CSV <input id="csv-file" type="file" accept=".csv,text/csv" /></label>
+        <button id="run-model" type="button">Run</button>
+      </div>
+      <p class="muted" id="try-status">Loading universe…</p>
+      <div class="metrics" id="try-metrics"></div>
+      <div id="try-equity" class="chart"></div>
+      <div id="try-dd" class="chart short"></div>
+      <div id="try-exposure" class="chart short"></div>
+      <div id="try-vol" class="chart short"></div>
+      <div id="try-hawkes" class="chart short"></div>
+      <p class="muted">Research calculation on historical or uploaded prices. Not investment advice. Charts: TradingView Lightweight Charts, <a href="https://www.tradingview.com/">tradingview.com</a>.</p>
+    </section>
+  </main>
+  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/try.js"></script>
+</body>
+</html>

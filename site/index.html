@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RoughEdge — rough volatility, Hawkes intensity, and exposure</title>
+  <meta name="description" content="Walk-forward research on a Rough-Hawkes exposure controller and a neural residual policy. Research only, not investment advice." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html">RoughEdge</a>
+      <nav class="nav-links">
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#engine">Engine</a>
+        <a href="#monitor">Monitor</a>
+        <a href="#execution">Execution</a>
+        <a href="try.html">Try the model</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap reveal" style="border:0">
+      <div class="kicker">Research · walk-forward · 5 bps per side</div>
+      <h1>Exposure when volatility is rough and jumps cluster.</h1>
+      <p class="lede">A closed-form Rough-Hawkes controller, a neural stochastic-volatility residual, and an execution schedule for self-exciting liquidity. Numbers below are recomputed from daily prices. They are research results, not investment advice.</p>
+      <div class="metrics" id="hero-metrics"></div>
+      <p class="muted" id="asof"></p>
+    </section>
+
+    <section id="method" class="wrap">
+      <h2>Method</h2>
+      <div class="grid-2">
+        <div>
+          <p>Log realized volatility is treated as rough. Its Hurst exponent is estimated from the structure function, and the next volatility is a normalized kernel with weights \(k^{H-1}\).</p>
+          <div class="eq" id="eq-hurst"></div>
+          <p>Large moves are events relative to a slow volatility scale, so a volatility cluster remains visible. An exponential Hawkes intensity is refit on past events only.</p>
+          <div class="eq" id="eq-hawkes"></div>
+        </div>
+        <div>
+          <p>The exposure maximizes a jump-augmented Kelly objective. The fractional multiplier is frozen from the initial training window.</p>
+          <div class="eq" id="eq-kelly"></div>
+          <p class="note">The weight chosen at the close of day \(t\) earns the return of day \(t+1\). Transaction costs are 5 basis points per side.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="wrap">
+      <h2>Results</h2>
+      <p>Out-of-sample comparison after the initial training window. Buy-and-hold is the return benchmark. A higher Sharpe with a lower CAGR is a risk-adjusted result, not a return edge.</p>
+      <div class="controls">
+        <select id="asset-select"></select>
+        <select id="strategy-select"></select>
+      </div>
+      <div id="results-table"></div>
+      <div id="equity-chart" class="chart"></div>
+      <div id="dd-chart" class="chart short"></div>
+      <div id="exposure-chart" class="chart short"></div>
+      <h3>Subperiods</h3>
+      <div id="subperiod-table"></div>
+      <h3>Sensitivity</h3>
+      <p class="muted">SPY Sharpe across jump weight and event threshold. Diagnostic only; the headline parameters were not chosen from this grid.</p>
+      <div id="heatmap"></div>
+    </section>
+
+    <section id="engine" class="wrap">
+      <h2>Prediction engine</h2>
+      <p>The neural model is a history-conditioned stochastic volatility system. A recurrent encoder maps the causal window to a drift, a rough diffusion, and a Hawkes intensity. A second network outputs a residual correction to the closed-form weight and is trained through a differentiable backtest.</p>
+      <div class="eq" id="eq-sde"></div>
+      <div class="eq" id="eq-loss"></div>
+      <div class="eq" id="eq-policy"></div>
+      <h3>Architecture</h3>
+      <p class="muted">Window of 48 days → LSTM encoder → three heads (drift, volatility, intensity). Policy: same window → LSTM → residual added to the closed-form weight, then clipped. Ensemble disagreement shrinks the residual.</p>
+      <div id="param-table"></div>
+      <h3>Training curves</h3>
+      <div id="train-chart" class="chart short"></div>
+      <h3>Ablation</h3>
+      <div id="ablation-table"></div>
+      <p class="note" id="wide-note"></p>
+    </section>
+
+    <section id="monitor" class="wrap">
+      <h2>Model monitor</h2>
+      <p>Retrains are logged. A candidate replaces the incumbent only if a Diebold-Mariano test on held-out log-growth is significant and the weight change is material.</p>
+      <div id="drift-chart" class="chart short"></div>
+      <h3>Parameter counts</h3>
+      <div id="layer-table"></div>
+      <h3>Calibration and drift</h3>
+      <div id="monitor-stats"></div>
+      <div id="ic-chart" class="chart short"></div>
+      <h3>Feature attributions</h3>
+      <div id="attr-chart" class="chart short"></div>
+      <h3>Promotion log</h3>
+      <div id="decision-table"></div>
+    </section>
+
+    <section id="robust" class="wrap">
+      <h2>Robustness and limitations</h2>
+      <div id="robust-table"></div>
+      <p>The daily Hawkes fit can fail a time-rescaling test even when the intensity tracks clusters. The neural residual is not assumed to beat the closed form. Leverage up to 1.5× can raise CAGR and also raise drawdown. Deflated Sharpe ratios use eight pre-declared strategies. Nothing here is a live trading record.</p>
+    </section>
+
+    <section id="execution" class="wrap">
+      <h2>Order timing</h2>
+      <p>A parent order is split across the day. Temporary impact falls when Hawkes order-flow intensity is high. The schedule is solved by dynamic programming and compared with TWAP, VWAP, and Almgren-Chriss. A small deep-BSDE diagnostic is reported beside the dynamic program.</p>
+      <div class="eq" id="eq-exec"></div>
+      <div class="controls">
+        <label>Shares <input id="ex-shares" type="number" value="100000" /></label>
+        <label>ADV <input id="ex-adv" type="number" value="5000000" /></label>
+        <label>Volatility <input id="ex-sigma" type="number" step="0.001" value="0.02" /></label>
+        <label>Risk aversion <input id="ex-risk" type="number" step="0.0000001" value="0.000001" /></label>
+        <label>Hawkes μ <input id="ex-mu" type="number" step="0.05" value="0.8" /></label>
+        <label>Hawkes α <input id="ex-alpha" type="number" step="0.05" value="0.6" /></label>
+        <label>Hawkes β <input id="ex-beta" type="number" step="0.05" value="1.2" /></label>
+        <button id="ex-run" type="button">Compute schedule</button>
+      </div>
+      <div id="exec-stats"></div>
+      <div id="exec-chart" class="chart"></div>
+      <p class="muted" id="exec-research"></p>
+    </section>
+
+    <section id="about" class="wrap">
+      <h2>About</h2>
+      <p>Aly Dhedhi is an ML researcher at MIT CSAIL. The main line of that work is computational biology: single-cell data and interpretable generative models, where a claim is only as strong as the evidence that identifies it. RoughEdge is a side project that applies the same habits — stochastic modeling, models whose pieces can be inspected, and statistical checks that can reject an update — to market exposure and execution.</p>
+      <p><a href="https://github.com/DHEDHiAly">github.com/DHEDHiAly</a> · <a href="https://sites.mit.edu/alydhedhi">sites.mit.edu/alydhedhi</a></p>
+      <p class="muted">Charts use TradingView Lightweight Charts. Created by TradingView, <a href="https://www.tradingview.com/">tradingview.com</a>. In-browser inference uses ONNX Runtime Web. Research and simulation only. Not investment advice.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">RoughEdge · Aly Dhedhi · research use only</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/execution.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
