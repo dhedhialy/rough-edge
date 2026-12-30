@@ -1,0 +1,10 @@
+[project]
+name = "roughedge"
+version = "0.1.0"
+description = "Rough-volatility and Hawkes exposure research"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

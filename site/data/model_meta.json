@@ -1,0 +1,25 @@
+{
+  "lookback": 48,
+  "features": [
+    "ret",
+    "abs_ret",
+    "log_ewma",
+    "event",
+    "log_rough",
+    "hawkes",
+    "hurst",
+    "w_closed",
+    "drift"
+  ],
+  "cost_bps": 5.0,
+  "initial_train": 756,
+  "event_sigma": 2.0,
+  "event_vol_window": 252,
+  "rv_window": 5,
+  "rough_window": 64,
+  "hurst_window": 252,
+  "ewma_span": 20,
+  "jump_kappa": 1.0,
+  "drift_shrink_n0": 252,
+  "w_max": 1.0
+}
