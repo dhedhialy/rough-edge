@@ -1,7 +1,7 @@
 # RoughEdge: rough volatility, self-exciting jumps, and exposure
 
 Aly Dhedhi  
-MIT CSAIL
+Computational biology, with Mantis at MIT CSAIL
 
 Research note. Simulated and historical backtests only. Not investment advice.
 

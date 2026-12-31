@@ -70,7 +70,7 @@ def run_closed_form_asset(
     ticker: str,
     cfg: ResearchConfig,
 ) -> dict[str, Any]:
-    periods = ANNUALIZATION[ticker]
+    periods = ANNUALIZATION.get(ticker, 365 if ticker.endswith("-USD") else 252)
     panel = build_feature_panel(returns, periods, cfg, w_max=cfg.w_max_unlevered)
     panel_lev = build_feature_panel(returns, periods, cfg, w_max=cfg.w_max_levered)
     strategies = {
@@ -144,7 +144,7 @@ def run_neural_asset(
     seeds: tuple[int, ...],
     record_monitor: bool,
 ) -> dict[str, Any]:
-    periods = ANNUALIZATION[ticker]
+    periods = ANNUALIZATION.get(ticker, 365 if ticker.endswith("-USD") else 252)
     windows = make_windows(panel, cfg.lookback)
     n = len(panel)
     folds = _fold_slices(n, cfg)
@@ -510,7 +510,7 @@ def sensitivity_heatmap(
     cfg: ResearchConfig,
 ) -> dict[str, Any]:
     """Sharpe of Rough-Hawkes across kappa and event threshold. Diagnostic grid."""
-    periods = ANNUALIZATION[ticker]
+    periods = ANNUALIZATION.get(ticker, 365 if ticker.endswith("-USD") else 252)
     kappas = [0.0, 0.5, 1.0, 1.5, 2.0]
     events = [1.5, 2.0, 2.5]
     grid = []
