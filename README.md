@@ -48,4 +48,8 @@ The browser tester is `site/try.html`. `tests/test_parity.py` checks that the Ja
 
 ## Author
 
-Aly Dhedhi, MIT CSAIL. [github.com/DHEDHiAly](https://github.com/DHEDHiAly) · [sites.mit.edu/alydhedhi](https://sites.mit.edu/alydhedhi)
+Aly Dhedhi. Computational biology, including work with collaborators at Tsinghua, and Mantis at MIT CSAIL. [github.com/DHEDHiAly](https://github.com/DHEDHiAly) · [sites.mit.edu/alydhedhi](https://sites.mit.edu/alydhedhi)
+
+## Conformal overlay
+
+The conformal Rough-Hawkes rule shrinks exposure when the recent forecast-error band is wide. On the evaluation window it does not beat Rough-Hawkes. SPY: CAGR 4.6%, Sharpe 0.87, max DD -9.5%, coverage 89.8%. QQQ: CAGR 6.6%, Sharpe 0.95, max DD -12.8%, coverage 89.5%.

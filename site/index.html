@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RoughEdge — rough volatility, Hawkes intensity, and exposure</title>
-  <meta name="description" content="Walk-forward research on a Rough-Hawkes exposure controller and a neural residual policy. Research only, not investment advice." />
+  <meta name="description" content="Walk-forward research on a Rough-Hawkes exposure controller. Research only, not investment advice." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
@@ -16,101 +16,132 @@
     <div class="wrap nav-inner">
       <a class="brand" href="index.html">RoughEdge</a>
       <nav class="nav-links">
-        <a href="#method">Method</a>
-        <a href="#results">Results</a>
-        <a href="#engine">Engine</a>
-        <a href="#monitor">Monitor</a>
-        <a href="#execution">Execution</a>
+        <a href="#chart">Chart</a>
+        <a href="#how">How it works</a>
+        <a href="#fund">Funds</a>
+        <a href="#references">References</a>
         <a href="try.html">Try the model</a>
       </nav>
     </div>
   </header>
 
   <main>
-    <section class="hero wrap reveal" style="border:0">
-      <div class="kicker">Research · walk-forward · 5 bps per side</div>
-      <h1>Exposure when volatility is rough and jumps cluster.</h1>
-      <p class="lede">A closed-form Rough-Hawkes controller, a neural stochastic-volatility residual, and an execution schedule for self-exciting liquidity. Numbers below are recomputed from daily prices. They are research results, not investment advice.</p>
-      <div class="metrics" id="hero-metrics"></div>
-      <p class="muted" id="asof"></p>
-    </section>
-
-    <section id="method" class="wrap">
-      <h2>Method</h2>
-      <div class="grid-2">
-        <div>
-          <p>Log realized volatility is treated as rough. Its Hurst exponent is estimated from the structure function, and the next volatility is a normalized kernel with weights \(k^{H-1}\).</p>
-          <div class="eq" id="eq-hurst"></div>
-          <p>Large moves are events relative to a slow volatility scale, so a volatility cluster remains visible. An exponential Hawkes intensity is refit on past events only.</p>
-          <div class="eq" id="eq-hawkes"></div>
-        </div>
-        <div>
-          <p>The exposure maximizes a jump-augmented Kelly objective. The fractional multiplier is frozen from the initial training window.</p>
-          <div class="eq" id="eq-kelly"></div>
-          <p class="note">The weight chosen at the close of day \(t\) earns the return of day \(t+1\). Transaction costs are 5 basis points per side.</p>
+    <section id="chart" class="hero wrap" style="border:0">
+      <div class="kicker">Walk-forward · 5 bps per side · rebased to $10,000</div>
+      <h1>Compare the exposure rules on one chart.</h1>
+      <p class="lede">Tap a ticker, choose strategies, and drag the date range. The curves restart at $10,000 at the start of the window. Research only, not investment advice.</p>
+      <div id="ticker-chips" class="chips"></div>
+      <div class="controls">
+        <div class="suggest">
+          <input id="ticker-search" placeholder="Search cached tickers" autocomplete="off" />
+          <div id="search-list" class="suggest-list" hidden></div>
         </div>
       </div>
+      <p class="muted" id="ticker-note"></p>
+      <div id="strategy-chips" class="chips"></div>
+      <div class="controls period-row">
+        <button type="button" data-years="1">1Y</button>
+        <button type="button" data-years="3">3Y</button>
+        <button type="button" data-years="5">5Y</button>
+        <button type="button" data-years="10">10Y</button>
+        <button type="button" data-years="0">Max</button>
+      </div>
+      <div class="brush">
+        <label>Start <input id="brush-start" type="range" min="0" max="1" value="0" /></label>
+        <label>End <input id="brush-end" type="range" min="0" max="1" value="1" /></label>
+        <span id="brush-label" class="muted"></span>
+      </div>
+      <div class="chart-layout">
+        <div>
+          <div id="hero-equity" class="chart hero-chart"></div>
+          <div id="hero-dd" class="chart short"></div>
+          <div id="hero-exposure" class="chart short"></div>
+        </div>
+        <div id="window-stats" class="stats-panel"></div>
+      </div>
+    </section>
+
+    <section id="how" class="wrap">
+      <h2>How it works</h2>
+      <p>Tap any symbol in an equation. The note says what the symbol does in that equation, and where a fit exists, a typical SPY value.</p>
+
+      <article class="explain">
+        <h3>Rough volatility</h3>
+        <p>Volatility does not glide. It jumps around from day to day, more than a smooth random walk would. The Hurst exponent H measures that roughness. A rough-kernel forecast then puts more weight on the latest readings, and the weight falls off with lag k.</p>
+        <div class="mini" id="mini-rough"></div>
+        <div class="eq" id="eq-hurst"></div>
+        <div class="eq" id="eq-kernel"></div>
+      </article>
+
+      <article class="explain">
+        <h3>Hawkes self-exciting jumps</h3>
+        <p>A large move makes another large move more likely for a while. The intensity λ(t) starts from a baseline μ, jumps up by α when a large move arrives, and fades at rate β. The sum adds every past jump that has not yet decayed away.</p>
+        <div class="mini" id="mini-hawkes"></div>
+        <div class="eq" id="eq-hawkes"></div>
+      </article>
+
+      <article class="explain">
+        <h3>Jump-augmented Kelly sizing</h3>
+        <p>Kelly sizing asks how large a bet is justified by the estimated edge and the risk. Here the risk is not just volatility. Clustered jumps add κ λ ν². The multiplier γ is frozen from the training window, and the weight is clipped so the unlevered rule stays between cash and fully invested.</p>
+        <div class="eq" id="eq-kelly"></div>
+      </article>
+
+      <article class="explain">
+        <h3>Conformal uncertainty</h3>
+        <p>A volatility forecast can be calm and still have been wrong lately. The conformal width q is the recent error band of that forecast. When the band is wide relative to the forecast, the Rough-Hawkes weight is scaled down. Daily returns are not exchangeable, so the 90% band is a target, and realized coverage is reported.</p>
+        <div class="eq" id="eq-conformal"></div>
+      </article>
+
+      <article class="explain">
+        <h3>Neural residual</h3>
+        <p>A recurrent network reads the recent path and proposes a correction to the closed-form weight. It is trained through a backtest, with costs. It is allowed to lose to the simpler rule, and on SPY CAGR it does.</p>
+        <div class="eq" id="eq-sde"></div>
+        <div class="eq" id="eq-loss"></div>
+        <div class="eq" id="eq-policy"></div>
+      </article>
+
+      <article class="explain">
+        <h3>Hawkes-aware execution</h3>
+        <p>When slicing a parent order, temporary impact is lower when order-flow intensity is high. The schedule waits or trades by comparing impact now with the cost of holding the remaining shares.</p>
+        <div class="eq" id="eq-exec"></div>
+      </article>
     </section>
 
     <section id="results" class="wrap">
-      <h2>Results</h2>
-      <p>Out-of-sample comparison after the initial training window. Buy-and-hold is the return benchmark. A higher Sharpe with a lower CAGR is a risk-adjusted result, not a return edge.</p>
+      <h2>Full-sample results</h2>
+      <p>These figures use the whole evaluation window, not the chart brush. A higher Sharpe with a lower CAGR is a risk result, not a return edge.</p>
       <div class="controls">
         <select id="asset-select"></select>
-        <select id="strategy-select"></select>
       </div>
       <div id="results-table"></div>
-      <div id="equity-chart" class="chart"></div>
-      <div id="dd-chart" class="chart short"></div>
-      <div id="exposure-chart" class="chart short"></div>
-      <h3>Subperiods</h3>
-      <div id="subperiod-table"></div>
-      <h3>Sensitivity</h3>
-      <p class="muted">SPY Sharpe across jump weight and event threshold. Diagnostic only; the headline parameters were not chosen from this grid.</p>
-      <div id="heatmap"></div>
+      <div id="robust-table"></div>
+    </section>
+
+    <section id="fund" class="wrap">
+      <h2>How a real fund could use this</h2>
+      <p>This is a research overlay, not a claim that Citadel, Jane Street, or any other firm runs this model. A systematic shop could plug pieces of it into work it already does.</p>
+      <p>The exposure rule is a risk overlay. An existing equity book already has a target beta, sector limits, and a risk model. A Rough-Hawkes or conformal scale can multiply that book down when forecast volatility and jump clustering rise, and leave the underlying stock selection alone. That use does not require the overlay to beat buy-and-hold on CAGR. It has to reduce unwanted risk without giving up more return than the desk is willing to spend.</p>
+      <p>Volatility forecasts also sit inside options market-making and hedging. A desk that quotes options needs a forecast of near-term realized volatility and a measure of how uncertain that forecast is. The rough-kernel forecast and the conformal band are candidates for those two inputs. They would have to be rebuilt on intraday realized measures before they belonged on a quoting desk. Daily closes are too coarse for that job.</p>
+      <p>Hawkes intensity is closer to execution than to stock picking. A parent order is sliced across the day. If large trades and large price moves cluster, the scheduler can trade more when the estimated intensity says liquidity is present, and wait when the same intensity is a warning. The simulation on this site is a daily-calibrated sketch of that idea. A real schedule would use venue data, queue position, and a live impact model.</p>
+      <p>Capacity and costs decide whether any of this survives. Five basis points per side is a research assumption, not a promise about a large order. Impact grows with size relative to volume, and a rule that changes exposure often pays that cost repeatedly. Cross-asset hedges, hard risk limits, and live monitoring would sit around the overlay. The model monitor on this site is a small version of that last requirement: a retrain is not promoted unless a held-out test says the change is real and large enough to matter.</p>
     </section>
 
     <section id="engine" class="wrap">
       <h2>Prediction engine</h2>
-      <p>The neural model is a history-conditioned stochastic volatility system. A recurrent encoder maps the causal window to a drift, a rough diffusion, and a Hawkes intensity. A second network outputs a residual correction to the closed-form weight and is trained through a differentiable backtest.</p>
-      <div class="eq" id="eq-sde"></div>
-      <div class="eq" id="eq-loss"></div>
-      <div class="eq" id="eq-policy"></div>
-      <h3>Architecture</h3>
-      <p class="muted">Window of 48 days → LSTM encoder → three heads (drift, volatility, intensity). Policy: same window → LSTM → residual added to the closed-form weight, then clipped. Ensemble disagreement shrinks the residual.</p>
+      <p>The neural model has 49,287 trainable parameters. A wider diagnostic with 417,799 parameters did not improve SPY out-of-sample Sharpe.</p>
       <div id="param-table"></div>
-      <h3>Training curves</h3>
-      <div id="train-chart" class="chart short"></div>
-      <h3>Ablation</h3>
       <div id="ablation-table"></div>
       <p class="note" id="wide-note"></p>
     </section>
 
     <section id="monitor" class="wrap">
       <h2>Model monitor</h2>
-      <p>Retrains are logged. A candidate replaces the incumbent only if a Diebold-Mariano test on held-out log-growth is significant and the weight change is material.</p>
-      <div id="drift-chart" class="chart short"></div>
-      <h3>Parameter counts</h3>
-      <div id="layer-table"></div>
-      <h3>Calibration and drift</h3>
       <div id="monitor-stats"></div>
-      <div id="ic-chart" class="chart short"></div>
-      <h3>Feature attributions</h3>
-      <div id="attr-chart" class="chart short"></div>
-      <h3>Promotion log</h3>
       <div id="decision-table"></div>
-    </section>
-
-    <section id="robust" class="wrap">
-      <h2>Robustness and limitations</h2>
-      <div id="robust-table"></div>
-      <p>The daily Hawkes fit can fail a time-rescaling test even when the intensity tracks clusters. The neural residual is not assumed to beat the closed form. Leverage up to 1.5× can raise CAGR and also raise drawdown. Deflated Sharpe ratios use eight pre-declared strategies. Nothing here is a live trading record.</p>
     </section>
 
     <section id="execution" class="wrap">
       <h2>Order timing</h2>
-      <p>A parent order is split across the day. Temporary impact falls when Hawkes order-flow intensity is high. The schedule is solved by dynamic programming and compared with TWAP, VWAP, and Almgren-Chriss. A small deep-BSDE diagnostic is reported beside the dynamic program.</p>
-      <div class="eq" id="eq-exec"></div>
       <div class="controls">
         <label>Shares <input id="ex-shares" type="number" value="100000" /></label>
         <label>ADV <input id="ex-adv" type="number" value="5000000" /></label>
@@ -126,22 +157,40 @@
       <p class="muted" id="exec-research"></p>
     </section>
 
+    <section id="references" class="wrap">
+      <h2>References</h2>
+      <ol class="refs">
+        <li>Gatheral, Jaisson, and Rosenbaum, <a href="https://arxiv.org/abs/1410.3394">Volatility is rough</a>, arXiv:1410.3394.</li>
+        <li>Bayer, Friz, and Gatheral, <a href="https://arxiv.org/abs/1504.00672">Pricing under rough volatility</a>, arXiv:1504.00672.</li>
+        <li>Hawkes, <a href="https://www.dcscience.net/Hawkes-Biometrika-1971.pdf">Spectra of some self-exciting and mutually exciting point processes</a>, Biometrika 58 (1971). DOI <a href="https://doi.org/10.1093/biomet/58.1.83">10.1093/biomet/58.1.83</a>.</li>
+        <li>Bacry, Mastromatteo, and Muzy, <a href="https://arxiv.org/abs/1502.04592">Hawkes processes in finance</a>, arXiv:1502.04592.</li>
+        <li>Kelly, <a href="https://archive.org/details/bstj35-4-917">A new interpretation of information rate</a>, Bell System Technical Journal, 1956. <a href="https://dn790008.ca.archive.org/0/items/bstj35-4-917/bstj35-4-917_text.pdf">PDF</a>.</li>
+        <li>Moreira and Muir, <a href="https://www.nber.org/papers/w22208">Volatility-managed portfolios</a>, NBER working paper 22208. Published version PDF: <a href="https://amoreira2.github.io/alan-moreira.github.io/VolPortfolios_published.pdf">Moreira’s copy</a>.</li>
+        <li>Almgren and Chriss, <a href="https://www.risk.net/journal-risk/2161150/optimal-execution-portfolio-transactions">Optimal execution of portfolio transactions</a>, Journal of Risk, 2000. DOI <a href="https://doi.org/10.21314/jor.2001.041">10.21314/jor.2001.041</a>. <a href="https://smallake.kr/wp-content/uploads/2016/03/optliq.pdf">PDF copy</a>.</li>
+        <li>Shafer and Vovk, <a href="http://www.jmlr.org/papers/volume9/shafer08a/shafer08a.pdf">A tutorial on conformal prediction</a>, JMLR, 2008. Background: <a href="https://www.alrw.net/">Algorithmic Learning in a Random World</a>.</li>
+        <li><a href="https://github.com/tradingview/lightweight-charts">TradingView Lightweight Charts</a>, Apache-2.0.</li>
+        <li><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime</a>, MIT.</li>
+        <li><a href="https://github.com/KaTeX/KaTeX">KaTeX</a>, MIT.</li>
+      </ol>
+    </section>
+
     <section id="about" class="wrap">
       <h2>About</h2>
-      <p>Aly Dhedhi is an ML researcher at MIT CSAIL. The main line of that work is computational biology: single-cell data and interpretable generative models, where a claim is only as strong as the evidence that identifies it. RoughEdge is a side project that applies the same habits — stochastic modeling, models whose pieces can be inspected, and statistical checks that can reject an update — to market exposure and execution.</p>
+      <p>Most of Aly Dhedhi’s work is computational biology, including single-cell models developed with collaborators at Tsinghua. At MIT CSAIL he works on Mantis. RoughEdge is a side project that uses the same habits — stochastic modeling, inspectable models, and statistical checks that can reject an update — on market exposure and execution.</p>
       <p><a href="https://github.com/DHEDHiAly">github.com/DHEDHiAly</a> · <a href="https://sites.mit.edu/alydhedhi">sites.mit.edu/alydhedhi</a></p>
-      <p class="muted">Charts use TradingView Lightweight Charts. Created by TradingView, <a href="https://www.tradingview.com/">tradingview.com</a>. In-browser inference uses ONNX Runtime Web. Research and simulation only. Not investment advice.</p>
+      <p class="muted">Charts use TradingView Lightweight Charts. Created by TradingView, <a href="https://www.tradingview.com/">tradingview.com</a>. Research and simulation only. Not investment advice.</p>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="wrap">RoughEdge · Aly Dhedhi · research use only</div>
-  </footer>
+  <div id="math-popover" class="math-popover" hidden></div>
+  <footer class="footer"><div class="wrap">RoughEdge · Aly Dhedhi · research use only</div></footer>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/execution.js"></script>
+  <script src="js/math.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/home.js"></script>
 </body>
 </html>
