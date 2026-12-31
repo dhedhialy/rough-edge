@@ -1,33 +1,33 @@
 (function (root) {
   const GLOSSARY = {
-    E: { name: "Expectation", text: "An average over the random outcomes the model considers. Here it averages the squared change in log volatility across many days." },
-    X: { name: "Log volatility", text: "X is the logarithm of realized volatility. Taking the log makes proportional volatility changes comparable." },
-    k: { name: "Lag", text: "k is how many days apart two volatility readings are. The roughness estimate compares changes over several lags." },
-    H: { name: "Hurst exponent", text: "H measures how rough the volatility path is. Values below 0.5 mean volatility is rougher than a random walk. On SPY the median walk-forward estimate is about 0.25." },
-    sigmahat: { name: "Volatility forecast", text: "The model's forecast of the next volatility, built from recent realized volatility with rough-kernel weights." },
-    sum: { name: "Summation", text: "The summation adds the listed terms. In the Hawkes equation it adds the effect of every past jump. In the rough-kernel forecast it adds weighted past log-volatility readings." },
-    w_k: { name: "Kernel weight", text: "w_k is the weight on the volatility reading k days ago. Weights are proportional to k to the power H−1, so recent days count more, and a smaller H concentrates the weight even more tightly on the present." },
-    lambda: { name: "Hawkes intensity", text: "λ(t) is the model's intensity of large-move events at time t. It rises after a jump and then decays. On the latest SPY fit, the baseline intensity is about 0.018 events per day." },
-    mu: { name: "Baseline intensity", text: "μ is the background rate of large moves, before counting the extra intensity left by recent jumps. The latest SPY fit is about 0.018." },
-    alpha: { name: "Jump boost", text: "α is how much one large move raises the intensity. The latest SPY fit is about 0.072." },
-    beta: { name: "Decay rate", text: "β is how fast that extra intensity fades. The latest SPY fit is about 0.100 per day, so the boost halves in about a week. The branching ratio α/β is about 0.72, below 1, so the process stays stable." },
-    t_i: { name: "Jump time", text: "t_i is the day of a past large move. Only jumps on or before today enter today's intensity." },
-    m2: { name: "Jump-augmented risk", text: "m² is the variance used for sizing: ordinary forecast variance plus an extra term for clustered jumps." },
-    kappa: { name: "Jump weight", text: "κ scales how much Hawkes intensity adds to risk. It is locked at 1 before the test period." },
-    nu: { name: "Jump size", text: "ν is the typical size of a large-move day, measured from past event days only." },
-    w: { name: "Exposure", text: "w is the fraction of the portfolio held in the asset. 1 means fully invested. The capped rule may go up to 1.5." },
-    mutilde: { name: "Shrunk drift", text: "The expanding average daily return, pulled toward zero so a short history cannot imply a huge edge." },
-    gamma: { name: "Kelly multiplier", text: "γ is a fractional-Kelly scale frozen from the initial training window. On SPY it is about 3.9, so full Kelly is scaled down before the long-only cap." },
-    clip: { name: "Clip", text: "Clipping keeps the exposure between 0 and the maximum. The rule does not short, and the unlevered rule does not borrow." },
-    wmax: { name: "Exposure cap", text: "w_max is 1 for the unlevered rules and 1.5 for the capped-leverage rules." },
-    q: { name: "Conformal width", text: "q is the recent conformal error band of the volatility forecast. A wider band means the forecast has recently been less reliable." },
-    dX: { name: "Price increment", text: "dX is the change in log price over the next instant in the neural stochastic-volatility model." },
-    dt: { name: "Time step", text: "dt is one time step. In this daily study the step is one trading day." },
-    dW: { name: "Brownian shock", text: "dW is the random diffusion shock. Its scale is set by the volatility forecast." },
-    theta: { name: "Network parameters", text: "θ denotes the trained weights of the neural encoder and heads. The reported networks have 49,287 parameters in total." },
-    L: { name: "Training loss", text: "The loss adds the Gaussian forecast error, the jump-event likelihood, and a small signature discrepancy." },
-    eta: { name: "Temporary impact", text: "η is the temporary market-impact coefficient. In the execution model it falls when Hawkes order-flow intensity is high." },
-    V: { name: "Value function", text: "V is the remaining execution cost from the current time and inventory. The dynamic program chooses the trade that minimizes it." },
+    E: { name: "Expectation", symbol: "E", role: "Averages the squared volatility change across the sample.", text: "An expectation is an average over the outcomes the estimate uses.", fitted: "Estimated from the trailing year of log volatility." },
+    X: { name: "Log volatility", symbol: "X", role: "The series whose roughness is measured.", text: "X is log realized volatility. The log makes a doubling of volatility the same size move at any level.", fitted: "Built from a 5-day realized volatility." },
+    k: { name: "Lag", symbol: "k", role: "Sets how far apart the two volatility readings are.", text: "k is the gap, in days, between two readings of log volatility.", fitted: "Lags 1 through 20 enter the Hurst fit." },
+    H: { name: "Hurst exponent", symbol: "H", role: "Sets how sharply the forecast weights recent days.", text: "H measures roughness. Below 0.5, volatility is rougher than a random walk.", fitted: "SPY median walk-forward H is about 0.25." },
+    sigmahat: { name: "Volatility forecast", symbol: "σ̂", role: "The risk input to position size.", text: "The forecast of the next volatility, from recent realized volatility and the rough kernel.", fitted: "Updated every day from data through that close." },
+    sum: { name: "Summation", symbol: "Σ", role: "Adds every term in the sum.", text: "The summation adds up the effect of every past jump, or every weighted past volatility reading.", fitted: "Only observations on or before today are included." },
+    w_k: { name: "Kernel weight", symbol: "w_k", role: "Decides how much a past day counts in the forecast.", text: "The weight on the reading k days ago. It is proportional to k to the power H−1, so recent days count more.", fitted: "Weights are normalized to sum to 1 over 64 days." },
+    lambda: { name: "Hawkes intensity", symbol: "λ(t)", role: "Raises the risk charge when large moves are clustering.", text: "λ(t) is the intensity of large-move events. It jumps up after a large move and then decays.", fitted: "Latest SPY baseline is about 0.018 events per day." },
+    mu: { name: "Baseline intensity", symbol: "μ", role: "The background event rate before recent jumps are added.", text: "μ is the baseline intensity of large moves.", fitted: "Latest SPY fit μ ≈ 0.018." },
+    alpha: { name: "Jump boost", symbol: "α", role: "How much one large move raises the intensity.", text: "α is the jump in intensity caused by one event.", fitted: "Latest SPY fit α ≈ 0.072." },
+    beta: { name: "Decay rate", symbol: "β", role: "How fast the extra intensity fades.", text: "β is the decay rate of the jump boost. Larger β means the boost dies faster.", fitted: "Latest SPY fit β ≈ 0.100 per day." },
+    t_i: { name: "Jump time", symbol: "t_i", role: "Marks which past day produced a jump in intensity.", text: "t_i is the day of a past large move.", fitted: "An event is a move larger than twice the slow volatility." },
+    m2: { name: "Jump-augmented risk", symbol: "m²", role: "The denominator risk in the Kelly weight.", text: "m² is forecast variance plus the extra variance from clustered jumps.", fitted: "Uses the same-day forecast and intensity." },
+    kappa: { name: "Jump weight", symbol: "κ", role: "Scales how much Hawkes intensity adds to risk.", text: "κ multiplies the jump term λν².", fitted: "Locked at 1 before the test period." },
+    nu: { name: "Jump size", symbol: "ν", role: "Typical size of a large-move day.", text: "ν is the root-mean-square return on past event days.", fitted: "Estimated from past events only." },
+    w: { name: "Exposure", symbol: "w", role: "The position held into the next day.", text: "w is the fraction of the portfolio in the asset. 1 means fully invested.", fitted: "Unlevered cap is 1. The leverage rule may use 1.5." },
+    mutilde: { name: "Shrunk drift", symbol: "μ̃", role: "The numerator edge in the Kelly weight.", text: "The expanding average return, shrunk toward zero.", fitted: "Shrinkage uses 252 as the prior sample size." },
+    gamma: { name: "Kelly multiplier", symbol: "γ", role: "Scales full Kelly down to a usable exposure.", text: "γ is frozen from the initial training window.", fitted: "SPY γ is about 3.9." },
+    clip: { name: "Clip", symbol: "clip", role: "Enforces the long-only cap.", text: "Clipping keeps exposure between 0 and the maximum.", fitted: "No short positions." },
+    wmax: { name: "Exposure cap", symbol: "w_max", role: "The largest allowed position.", text: "w_max is the exposure ceiling.", fitted: "1 unlevered, 1.5 levered." },
+    q: { name: "Conformal width", symbol: "q", role: "Shrinks exposure when recent forecast errors are large.", text: "q is the conformal error band of the volatility forecast.", fitted: "252-day window, 90% design level." },
+    dX: { name: "Price increment", symbol: "dX", role: "The next change in log price.", text: "dX is the change in log price over one step.", fitted: "Daily step in this study." },
+    dt: { name: "Time step", symbol: "dt", role: "The length of one model step.", text: "dt is one time step.", fitted: "One trading day." },
+    dW: { name: "Diffusion shock", symbol: "dW", role: "The random part of the price move.", text: "dW is the Brownian shock, scaled by volatility.", fitted: "Not observed directly; inferred in the likelihood." },
+    theta: { name: "Network parameters", symbol: "θ", role: "The trained weights of the neural model.", text: "θ stands for the network parameters.", fitted: "49,287 trainable parameters in the reported networks." },
+    L: { name: "Training loss", symbol: "L", role: "The objective minimized in training.", text: "The loss adds the Gaussian forecast error and the jump-event likelihood.", fitted: "Walk-forward, past data only." },
+    eta: { name: "Temporary impact", symbol: "η", role: "The cost of trading a given size now.", text: "η is temporary market impact. It falls when intensity is high.", fitted: "Simulation coefficient, not a live estimate." },
+    V: { name: "Value function", symbol: "V", role: "Remaining execution cost from here.", text: "V is the cost-to-go of the remaining order.", fitted: "Solved by dynamic programming on the simulated day." },
   };
 
   function term(id, body) {
@@ -50,22 +50,27 @@
     document.querySelectorAll(".math-term.active").forEach((el) => el.classList.remove("active"));
     const pop = document.getElementById("math-popover");
     if (pop) pop.hidden = true;
+    const backdrop = document.getElementById("math-backdrop");
+    if (backdrop) backdrop.hidden = true;
   }
 
-  function openPopover(target, id) {
+  function openPopover(target, id, equationId) {
     const entry = GLOSSARY[id];
     if (!entry) return;
     closePopover();
     target.classList.add("active");
     const pop = document.getElementById("math-popover");
+    const backdrop = document.getElementById("math-backdrop");
+    backdrop.hidden = false;
     pop.hidden = false;
-    pop.innerHTML = `<button type="button" class="pop-close" aria-label="Close">Close</button><strong>${entry.name}</strong><p>${entry.text}</p>`;
-    const rect = target.getBoundingClientRect();
-    const top = Math.min(window.innerHeight - 180, rect.bottom + 8);
-    const left = Math.min(window.innerWidth - 280, Math.max(12, rect.left));
-    pop.style.top = `${Math.max(12, top)}px`;
-    pop.style.left = `${left}px`;
+    pop.innerHTML = `<button type="button" class="pop-close">Close</button>
+      <div class="pop-symbol">${entry.symbol}</div>
+      <strong>${entry.name}</strong>
+      <p>${entry.text}</p>
+      <p><em>In this equation:</em> ${entry.role}</p>
+      <p><em>Fitted value:</em> ${entry.fitted}</p>`;
     pop.querySelector(".pop-close").addEventListener("click", closePopover);
+    backdrop.onclick = closePopover;
   }
 
   function renderAll() {
@@ -76,22 +81,18 @@
       katex.render(tex, el, { throwOnError: false, displayMode: true, trust: true, strict: false });
       el.querySelectorAll(".math-term").forEach((node) => {
         node.tabIndex = 0;
+        node.setAttribute("role", "button");
         const open = (event) => {
           event.preventDefault();
           event.stopPropagation();
-          openPopover(node, node.dataset.term);
+          const host = node.getAttribute("data-term") ? node : node.querySelector("[data-term]");
+          openPopover(node, host ? host.getAttribute("data-term") : null, id);
         };
         node.addEventListener("click", open);
         node.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") open(event);
         });
       });
-    });
-    document.addEventListener("click", (event) => {
-      const pop = document.getElementById("math-popover");
-      if (!pop || pop.hidden) return;
-      if (pop.contains(event.target) || event.target.closest(".math-term")) return;
-      closePopover();
     });
   }
 
