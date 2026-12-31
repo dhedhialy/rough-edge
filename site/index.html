@@ -30,6 +30,13 @@
       <div class="kicker">Walk-forward · 5 bps per side · rebased to $10,000</div>
       <h1>Compare the exposure rules on one chart.</h1>
       <p class="lede">Tap a ticker, choose strategies, and drag the date range. The curves restart at $10,000 at the start of the window. Research only, not investment advice.</p>
+      <div id="chart-skeleton" class="chart-skeleton">Loading SPY…</div>
+      <div id="hero-equity" class="chart hero-chart"></div>
+      <div id="hero-vol" class="chart hero-chart" hidden></div>
+      <div id="hero-dd" class="chart short"></div>
+      <div id="hero-exposure" class="chart short"></div>
+      <p class="muted" id="play-readout">Historical replay of walk-forward positions, not a forecast.</p>
+      <div id="window-stats" class="stats-panel"></div>
       <div id="ticker-chips" class="chips"></div>
       <div class="controls">
         <div class="suggest">
@@ -40,25 +47,32 @@
       <p class="muted" id="ticker-note"></p>
       <div id="strategy-chips" class="chips"></div>
       <div class="controls period-row">
+        <button type="button" class="chip on" data-view="equity">Equity</button>
+        <button type="button" class="chip" data-view="vol">Volatility</button>
         <button type="button" data-years="1">1Y</button>
         <button type="button" data-years="3">3Y</button>
         <button type="button" data-years="5">5Y</button>
         <button type="button" data-years="10">10Y</button>
         <button type="button" data-years="0">Max</button>
       </div>
+      <div class="controls play-row">
+        <button type="button" id="play-btn">Play</button>
+        <label>Speed
+          <select id="play-speed">
+            <option value="4">1×</option>
+            <option value="8" selected>2×</option>
+            <option value="16">4×</option>
+          </select>
+        </label>
+        <input id="play-scrub" type="range" min="0" max="1" value="0" />
+        <button type="button" id="rebase-btn">Start from here</button>
+      </div>
       <div class="brush">
         <label>Start <input id="brush-start" type="range" min="0" max="1" value="0" /></label>
         <label>End <input id="brush-end" type="range" min="0" max="1" value="1" /></label>
         <span id="brush-label" class="muted"></span>
       </div>
-      <div class="chart-layout">
-        <div>
-          <div id="hero-equity" class="chart hero-chart"></div>
-          <div id="hero-dd" class="chart short"></div>
-          <div id="hero-exposure" class="chart short"></div>
-        </div>
-        <div id="window-stats" class="stats-panel"></div>
-      </div>
+      <p class="muted">Pinch to zoom, drag to pan, tap a point for the date, price, and position.</p>
     </section>
 
     <section id="how" class="wrap">
@@ -182,15 +196,23 @@
     </section>
   </main>
 
+  <div id="chart-tip" class="chart-tip" hidden></div>
+  <div id="math-backdrop" class="math-backdrop" hidden></div>
   <div id="math-popover" class="math-popover" hidden></div>
   <footer class="footer"><div class="wrap">RoughEdge · Aly Dhedhi · research use only</div></footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="data/spy-demo.js"></script>
+  <script src="js/vendor/lightweight-charts.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/execution.js"></script>
-  <script src="js/math.js"></script>
-  <script src="js/app.js"></script>
   <script src="js/home.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="js/math.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (window.RoughEdgeMath) RoughEdgeMath.renderAll();
+    });
+  </script>
 </body>
 </html>

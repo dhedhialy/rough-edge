@@ -56,14 +56,32 @@ p, li { color: #d6d6d6; }
 .stats-panel { overflow-x: auto; }
 .explain { padding: 8px 0 18px; border-top: 1px solid var(--line); }
 .mini { height: 8px; margin: 8px 0 4px; background: linear-gradient(90deg, #fff, #444); }
-.math-term { cursor: pointer; border-bottom: 1px solid transparent; }
-.math-term:hover, .math-term.active { border-bottom-color: #fff; }
+.math-term {
+  cursor: pointer;
+  display: inline-block;
+  padding: 8px 6px;
+  margin: -4px 0;
+  border-bottom: 1px solid transparent;
+}
+.math-term:hover, .math-term.active { border-bottom-color: #fff; background: #161616; }
+.math-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 40; }
 .math-popover {
-  position: fixed; z-index: 40; width: min(280px, calc(100vw - 24px));
-  background: #000; color: #fff; border: 1px solid #fff; padding: 12px;
+  position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(340px, calc(100vw - 28px));
+  background: #000; color: #fff; border: 1px solid #fff; padding: 16px;
 }
 .math-popover p { margin: 8px 0 0; color: #ddd; }
-.pop-close { float: right; padding: 2px 6px; }
+.pop-symbol { font-size: 42px; line-height: 1; margin: 8px 0; }
+.pop-close { float: right; padding: 8px 10px; }
+.chart-skeleton {
+  height: 320px; display: flex; align-items: center; justify-content: center;
+  color: #888; border: 1px solid #222; margin-top: 12px;
+}
+.chart-tip {
+  position: fixed; z-index: 30; background: #000; color: #fff; border: 1px solid #fff;
+  padding: 8px 10px; font-size: 13px; max-width: 240px; pointer-events: none;
+}
+.play-row input[type="range"] { flex: 1; min-width: 120px; }
 .refs { color: #d6d6d6; }
 .refs a { text-decoration: underline; text-underline-offset: 3px; }
 .chart.short { height: 260px; }
@@ -77,6 +95,7 @@ input, select, button {
   background: #000; color: #fff; border: 1px solid #3a3a3a;
   padding: 10px 12px; font: inherit; border-radius: 0;
 }
+select, select option { background: #000; color: #fff; }
 button { cursor: pointer; }
 button:hover { border-color: #fff; }
 .suggest { position: relative; }

@@ -112,6 +112,10 @@ def export_ticker(ticker: str, closes: pd.Series, include_neural: bool) -> dict:
         series_map[name] = bt
         aligned_index = bt.index if aligned_index is None else aligned_index.intersection(bt.index)
     payload["dates"] = [str(pd.Timestamp(i).date()) for i in aligned_index]
+    payload["close"] = _round_list(closes.reindex(aligned_index), 4)
+    payload["rv"] = _round_list(panel["ewma_vol"].reindex(aligned_index), 6)
+    payload["rough"] = _round_list(panel["rough_vol"].reindex(aligned_index), 6)
+    payload["intensity"] = _round_list(panel["hawkes"].reindex(aligned_index), 6)
     metrics = {}
     for name, bt in series_map.items():
         bt = bt.loc[aligned_index]
@@ -180,6 +184,21 @@ def main() -> None:
             "hawkes": payload.get("hawkes"),
         }
     (ROOT / "site" / "data" / "chart" / "index.json").write_text(json.dumps(index))
+    spy = json.loads((ROOT / "site" / "data" / "chart" / "SPY.json").read_text())
+    demo = {
+        "ticker": "SPY",
+        "periods": spy["periods"],
+        "dates": spy["dates"],
+        "close": spy.get("close"),
+        "rv": spy.get("rv"),
+        "rough": spy.get("rough"),
+        "intensity": spy.get("intensity"),
+        "strategies": {
+            "buy_hold": spy["strategies"]["buy_hold"],
+            "rough_hawkes": spy["strategies"]["rough_hawkes"],
+        },
+    }
+    (ROOT / "site" / "data" / "spy-demo.js").write_text("window.SPY_DEMO=" + json.dumps(demo, separators=(",", ":")) + ";\n")
     (ROOT / "results" / "conformal.json").write_text(json.dumps(summary, indent=2))
     print("wrote chart data", flush=True)
 
