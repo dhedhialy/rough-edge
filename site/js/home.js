@@ -11,6 +11,7 @@ const STRATEGIES = [
   ["rough_hawkes_lev", "Rough-Hawkes 1.5×", "Same rule, exposure cap 1.5."],
   ["conformal_rh", "Conformal Rough-Hawkes", "Rough-Hawkes shrunk when the forecast error band is wide."],
   ["neural_policy", "Neural residual", "Walk-forward neural correction to the Rough-Hawkes weight."],
+  ["crowd_br", "Crowd best-response", "Rough-Hawkes drift shifted by a walk-forward forecast of reconstructed crowd flow."],
 ];
 const COLORS = ["#ffffff", "#d8d2c4", "#bdbdbd", "#8d8d8d", "#6f6f6f", "#c4b49a", "#9aa7b2", "#f0f0f0"];
 
@@ -152,6 +153,8 @@ function draw() {
     volEl.hidden = true;
     RoughEdgeCharts.lineChart(equityEl, built.equity, { onCrosshair: bindTip(equityEl) });
   }
+  renderLegend();
+  drawCrowdChart();
   document.getElementById("hero-dd").hidden = false;
   document.getElementById("hero-exposure").hidden = false;
   RoughEdgeCharts.lineChart(document.getElementById("hero-dd"), built.dd);
@@ -159,6 +162,30 @@ function draw() {
   const note = (state.index.notes || {})[state.ticker];
   document.getElementById("ticker-note").textContent = note || ((LABELS[state.ticker] || state.ticker) + " (" + state.ticker + ")");
   document.getElementById("chart-skeleton").hidden = true;
+}
+
+function renderLegend() {
+  const box = document.getElementById("chart-legend");
+  if (!box) return;
+  if (state.view === "vol") {
+    box.innerHTML = [["#ffffff", "Realized vol"], ["#d8d2c4", "Rough-vol forecast"], ["#8d8d8d", "Hawkes intensity"]]
+      .map(([color, label]) => `<span><i style="background:${color}"></i>${label}</span>`).join("");
+    return;
+  }
+  box.innerHTML = state.selected.map((id, i) => {
+    const label = (STRATEGIES.find((s) => s[0] === id) || [id, id])[1];
+    return `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${label}</span>`;
+  }).join("");
+}
+
+function drawCrowdChart() {
+  const el = document.getElementById("crowd-chart");
+  if (!el || !state.data || !state.data.crowd_pos) return;
+  const dates = state.data.dates;
+  RoughEdgeCharts.lineChart(el, [
+    { color: "#ffffff", data: dates.map((t, k) => ({ time: t, value: state.data.crowd_pos[k] })).filter((p) => Number.isFinite(p.value)) },
+    { color: "#8d8d8d", data: dates.map((t, k) => ({ time: t, value: state.data.crowd_crowd[k] })).filter((p) => Number.isFinite(p.value)) },
+  ]);
 }
 
 function syncBrush() {
@@ -223,7 +250,8 @@ function playbackFrame() {
     if (base && px) price.push({ time: state.data.dates[k], value: 10000 * px / base });
   }
   if (price.length) series.push({ color: "#666666", data: price });
-  ["buy_hold", "rough_hawkes"].forEach((id, i) => {
+  const playIds = state.selected.filter((id) => state.data.strategies[id]);
+  (playIds.length ? playIds : ["buy_hold", "rough_hawkes"]).forEach((id, i) => {
     const strat = state.data.strategies[id];
     if (!strat) return;
     const rets = strat.ret.slice(from, cursor + 1).map((v) => v || 0);
@@ -236,7 +264,8 @@ function playbackFrame() {
     series.push({ color: COLORS[i], data: dates.map((t, k) => ({ time: t, value: stats.path[Math.min(k + 1, stats.path.length - 1)] })), markers: markers.slice(-12) });
     const wealth = stats.path[Math.min(rets.length, stats.path.length - 1)];
     const weight = strat.w[cursor];
-    pnl += `${id === "buy_hold" ? "Buy and hold" : "Rough-Hawkes"} ${money(wealth)}  P&L ${money(wealth - 10000)}  position ${num(weight, 2)}. `;
+    const label = (STRATEGIES.find((s) => s[0] === id) || [id, id])[1];
+    pnl += `${label} ${money(wealth)}  P&L ${money(wealth - 10000)}  position ${num(weight, 2)}. `;
   });
   const px = state.data.close && state.data.close[cursor];
   if (px) pnl = `Price ${px}. ` + pnl;
@@ -331,6 +360,18 @@ async function boot() {
     document.getElementById("ticker-note").textContent = "Showing the inlined SPY demo. " + err.message;
   }
   if (window.RoughEdgeMath) RoughEdgeMath.renderAll();
+  try {
+    const crowd = await fetch("data/crowd.json").then((r) => r.json());
+    const spy = crowd.tickers && crowd.tickers.SPY;
+    if (spy && document.getElementById("crowd-note")) {
+      const flow = spy.flow;
+      document.getElementById("crowd-note").textContent =
+        `SPY out-of-sample flow slope ${flow.slope.toFixed(3)}, Newey-West t ${flow.t_stat.toFixed(2)}, correlation ${flow.corr.toFixed(3)}. ` +
+        (Math.abs(flow.t_stat) < 1.96 ? "The crowd-flow signal is not statistically significant at 5%." : "The crowd-flow signal clears a 5% Newey-West test on this sample.");
+    }
+  } catch (err) {
+    /* The positioning chart still draws from the ticker file. */
+  }
 }
 
 boot();

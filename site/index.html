@@ -33,6 +33,7 @@
       <div id="chart-skeleton" class="chart-skeleton">Loading SPY…</div>
       <div id="hero-equity" class="chart hero-chart"></div>
       <div id="hero-vol" class="chart hero-chart" hidden></div>
+      <div id="chart-legend" class="chart-legend"></div>
       <div id="hero-dd" class="chart short"></div>
       <div id="hero-exposure" class="chart short"></div>
       <p class="muted" id="play-readout">Historical replay of walk-forward positions, not a forecast.</p>
@@ -115,6 +116,17 @@
       </article>
 
       <article class="explain">
+        <h3>From the Castle Challenge to markets</h3>
+        <p>In the 2026 Castle Challenge, a Colonel Blotto game, the winning entry submitted about 500 probe allocations, used the published scores to reconstruct the field, and then played a best response to that reconstructed field. Markets do not publish allocations either. Here the probes are 536 causal systematic rules on a fixed grid: time-series momentum, moving-average crossovers, volatility targeting, deleveraging, calendar rebalancers, and short-volatility rules. Their exposures are combined with a locked style prior into an implied crowd position. The day-to-day change in that position is the reconstructed rebalancing flow. A walk-forward ridge regression, fit only on returns already realized, estimates how that flow lines up with the next return. The traded weight is the Rough-Hawkes Kelly rule with the drift shifted by that forecast and the risk raised when the field is one-sided.</p>
+        <div class="eq" id="eq-crowd-field"></div>
+        <div class="eq" id="eq-crowd-br"></div>
+        <p class="muted">The chart is the reconstructed SPY crowd position. A reading near 1 means the probe field is almost fully long. This is a model of common rules, not a measurement of actual fund holdings.</p>
+        <div id="crowd-chart" class="chart short"></div>
+        <div class="chart-legend"><span><i style="background:#ffffff"></i>Crowd position</span><span><i style="background:#8d8d8d"></i>Crowding</span></div>
+        <p class="muted" id="crowd-note"></p>
+      </article>
+
+      <article class="explain">
         <h3>Hawkes-aware execution</h3>
         <p>When slicing a parent order, temporary impact is lower when order-flow intensity is high. The schedule waits or trades by comparing impact now with the cost of holding the remaining shares.</p>
         <div class="eq" id="eq-exec"></div>
@@ -182,6 +194,7 @@
         <li>Moreira and Muir, <a href="https://www.nber.org/papers/w22208">Volatility-managed portfolios</a>, NBER working paper 22208. Published version PDF: <a href="https://amoreira2.github.io/alan-moreira.github.io/VolPortfolios_published.pdf">Moreira’s copy</a>.</li>
         <li>Almgren and Chriss, <a href="https://www.risk.net/journal-risk/2161150/optimal-execution-portfolio-transactions">Optimal execution of portfolio transactions</a>, Journal of Risk, 2000. DOI <a href="https://doi.org/10.21314/jor.2001.041">10.21314/jor.2001.041</a>. <a href="https://smallake.kr/wp-content/uploads/2016/03/optliq.pdf">PDF copy</a>.</li>
         <li>Shafer and Vovk, <a href="http://www.jmlr.org/papers/volume9/shafer08a/shafer08a.pdf">A tutorial on conformal prediction</a>, JMLR, 2008. Background: <a href="https://www.alrw.net/">Algorithmic Learning in a Random World</a>.</li>
+        <li>Gupta, <a href="https://kinshu.co/castle-challenge">1st place in the OpenAI × Citadel Securities × Sequoia Castle Challenge</a>, 2026. The probe-and-best-respond idea is adapted here; the game itself is not a market model.</li>
         <li><a href="https://github.com/tradingview/lightweight-charts">TradingView Lightweight Charts</a>, Apache-2.0.</li>
         <li><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime</a>, MIT.</li>
         <li><a href="https://github.com/KaTeX/KaTeX">KaTeX</a>, MIT.</li>
