@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from roughedge.backtest import strategy_returns
 from roughedge.config import ANNUALIZATION, DEFAULT
+from roughedge.crowd import build_crowd_strategy
 from roughedge.conformal import (
     conformal_rough_hawkes_weight,
     empirical_coverage,
@@ -39,6 +40,7 @@ STRATEGIES = (
     "rough_hawkes_lev",
     "conformal_rh",
     "neural_policy",
+    "crowd_br",
 )
 
 
@@ -77,6 +79,8 @@ def export_ticker(ticker: str, closes: pd.Series, include_neural: bool) -> dict:
         "rough_hawkes_lev": panel_lev["w_closed"],
         "conformal_rh": conformal_rough_hawkes_weight(panel["w_closed"], panel["rough_vol"], width),
     }
+    crowd = build_crowd_strategy(rets, panel, periods, cfg.initial_train, cfg.embargo, kappa=cfg.jump_kappa)
+    weights["crowd_br"] = crowd["weight"]
     if include_neural:
         neural = run_neural_asset(
             panel, rets, ticker, cfg, w_max=1.0,
@@ -116,6 +120,9 @@ def export_ticker(ticker: str, closes: pd.Series, include_neural: bool) -> dict:
     payload["rv"] = _round_list(panel["ewma_vol"].reindex(aligned_index), 6)
     payload["rough"] = _round_list(panel["rough_vol"].reindex(aligned_index), 6)
     payload["intensity"] = _round_list(panel["hawkes"].reindex(aligned_index), 6)
+    payload["crowd_pos"] = _round_list(crowd["positioning"].reindex(aligned_index), 4)
+    payload["crowd_crowd"] = _round_list(crowd["crowding"].reindex(aligned_index), 4)
+    payload["kappa_crowd"] = crowd["kappa_crowd"]
     metrics = {}
     for name, bt in series_map.items():
         bt = bt.loc[aligned_index]
@@ -193,9 +200,12 @@ def main() -> None:
         "rv": spy.get("rv"),
         "rough": spy.get("rough"),
         "intensity": spy.get("intensity"),
+        "crowd_pos": spy.get("crowd_pos"),
+        "crowd_crowd": spy.get("crowd_crowd"),
         "strategies": {
             "buy_hold": spy["strategies"]["buy_hold"],
             "rough_hawkes": spy["strategies"]["rough_hawkes"],
+            "crowd_br": spy["strategies"].get("crowd_br"),
         },
     }
     (ROOT / "site" / "data" / "spy-demo.js").write_text("window.SPY_DEMO=" + json.dumps(demo, separators=(",", ":")) + ";\n")

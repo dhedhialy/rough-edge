@@ -69,7 +69,7 @@ class ResearchConfig:
     material_min_params: int = 100
     weight_change_tol: float = 1.0e-4
     psi_bins: int = 10
-    n_trials_headline: int = 8
+    n_trials_headline: int = 10
 
 
 SEARCH_SPACE: dict[str, object] = {
@@ -94,14 +94,17 @@ SEARCH_SPACE: dict[str, object] = {
         "rough_hawkes_lev",
         "neural_policy",
         "neural_policy_lev",
+        "conformal_rh",
+        "crowd_br",
     ],
     "diagnostic_only": ["wide_neural_policy"],
-    "n_trials_for_dsr": 8,
+    "n_trials_for_dsr": 10,
     "note": (
-        "Eight pre-declared strategies enter the deflated Sharpe ratio. "
-        "The wide network is an overfitting diagnostic and is excluded from "
-        "the headline trial count; including it would raise n_trials to 9. "
-        "No hyperparameter was selected by out-of-sample Sharpe."
+        "Ten reported strategies enter the deflated Sharpe ratio: the original "
+        "eight, the conformal overlay, and crowd best-response. The 536 probes "
+        "are a measurement grid, not 536 traded strategies, and are not counted "
+        "as separate trials. The crowding charge is chosen on the initial "
+        "training window only. The wide network remains a diagnostic."
     ),
 }
 

@@ -28,6 +28,13 @@
     L: { name: "Training loss", symbol: "L", role: "The objective minimized in training.", text: "The loss adds the Gaussian forecast error and the jump-event likelihood.", fitted: "Walk-forward, past data only." },
     eta: { name: "Temporary impact", symbol: "η", role: "The cost of trading a given size now.", text: "η is temporary market impact. It falls when intensity is high.", fitted: "Simulation coefficient, not a live estimate." },
     V: { name: "Value function", symbol: "V", role: "Remaining execution cost from here.", text: "V is the cost-to-go of the remaining order.", fitted: "Solved by dynamic programming on the simulated day." },
+    Pi: { name: "Crowd position", symbol: "P", role: "The field's implied exposure.", text: "P is the prior-weighted average exposure of the 536 probes.", fitted: "Style prior is locked: momentum 0.22, moving averages 0.16, vol targeting 0.24, deleveraging 0.14, calendar 0.08, short-vol 0.16." },
+    pi: { name: "Probe weight", symbol: "π", role: "How much one probe counts in the field.", text: "π_i is the locked prior weight of probe i. Probes in the same style share that style's prior equally.", fitted: "536 probes. The prior is not fit to out-of-sample returns." },
+    wi: { name: "Probe exposure", symbol: "w", role: "One systematic rule's position.", text: "w_{i,t} is the exposure probe i wants at the close of day t, using only data through that close.", fitted: "Long-only probes sit in [0, 1] or [0, 1.5]. Long-short probes may be −1." },
+    flow: { name: "Crowd flow", symbol: "F", role: "The rebalancing the field has to do.", text: "F is the change in the reconstructed crowd position from the previous close.", fitted: "Known at the close, before the next return." },
+    muf: { name: "Flow forecast", symbol: "μ̂", role: "The return shift from predicted crowd flow.", text: "A ridge regression of the next return on style flows, crowd position, and crowding. It is refit every 21 days on past pairs only, with a 10-day embargo.", fitted: "On SPY the out-of-sample slope is not statistically significant." },
+    crowd: { name: "Crowding", symbol: "C", role: "How one-sided the field is.", text: "C is 0 when the prior mass is split, and 1 when the field is entirely on one side.", fitted: "It enters the risk charge, scaled by a coefficient chosen on the training window only." },
+    kc: { name: "Crowding charge", symbol: "κ_c", role: "How much one-sided crowding raises risk.", text: "κ_c multiplies crowding times forecast variance in the Kelly denominator.", fitted: "Chosen from {0, 0.5, 1, 1.5} on the initial training window, then frozen." },
   };
 
   function term(id, body) {
@@ -43,6 +50,8 @@
     "eq-sde": `${term("dX", "dX_t")}=${term("theta", "\\mu_\\theta")}(h_t)\\,${term("dt", "dt")}+${term("sigmahat", "\\sigma_\\theta")}(h_t)\\,${term("dW", "dW_t")}`,
     "eq-loss": `${term("L", "\\mathcal L")}=\\tfrac12\\log(2\\pi ${term("sigmahat", "\\sigma_t")}^2)+\\tfrac{(r_{t+1}-${term("theta", "\\mu_t")})^2}{2${term("sigmahat", "\\sigma_t")}^2}-\\log p(e_{t+1}\\mid ${term("lambda", "\\lambda_t")})`,
     "eq-policy": `${term("w", "w_t")}=${term("clip", "\\mathrm{clip}")}\\big(${term("w", "w_t^{RH}")}+s\\tanh ${term("theta", "f_\\theta")}(h_t),0,${term("wmax", "w_{\\max}")}\\big)`,
+    "eq-crowd-field": `${term("Pi", "P_t")}=${term("sum", "\\sum")}_{i}${term("pi", "\\pi_i")}${term("wi", "w_{i,t}")},\\qquad ${term("flow", "F_t")}=${term("Pi", "P_t")}-${term("Pi", "P_{t-1}")}`,
+    "eq-crowd-br": `${term("w", "w_t")}=${term("clip", "\\mathrm{clip}")}\\!\\left(\\frac{${term("mutilde", "\\tilde\\mu_t")}+${term("muf", "\\hat\\mu^{flow}_t")}}{${term("gamma", "\\gamma")}\\big(${term("m2", "m_t^2")}+${term("kc", "\\kappa_c")}${term("crowd", "C_t")}${term("sigmahat", "\\hat\\sigma_t")}^2\\big)},0,${term("wmax", "w_{\\max}")}\\right)`,
     "eq-exec": `${term("eta", "\\eta")}(${term("lambda", "\\lambda")})=${term("eta", "\\eta_0")}(${term("mu", "\\mu")}/${term("lambda", "\\lambda")})^{0.7},\\qquad ${term("V", "V_t")}(q)=\\min_{0\\le v\\le q}\\big[${term("eta", "\\eta")}(${term("lambda", "\\lambda_t")})v^2+${term("V", "V_{t+1}")}(q-v)\\big]`,
   };
 
